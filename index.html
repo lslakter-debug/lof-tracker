@@ -51,6 +51,23 @@ button:disabled{opacity:.5;cursor:default}
 .upd{border-top:1px solid #E6E9EE;padding:12px 0}.upd:first-child{border-top:0}
 .upd p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .steps li{margin-bottom:8px}
+.next{background:var(--ink);color:var(--paper);border-radius:12px;padding:18px;margin-bottom:14px}
+.next .k{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--coral)}
+.next .big{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:24px;line-height:1.15;margin:4px 0}
+.next .sub{color:#C9D1DC;font-size:14px}
+.month{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--red);margin:22px 0 8px}
+.ag{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.ag .day{flex:0 0 52px;text-align:center}
+.ag .day b{display:block;font-family:'Space Grotesk',sans-serif;font-size:24px;line-height:1}
+.ag .day span{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mute);text-transform:uppercase}
+.ag .what{flex:1 1 auto;min-width:0}
+.ag .what b{display:block;font-size:16px;overflow-wrap:anywhere}
+.ag .away{flex:0 0 auto;font-size:13px;color:var(--mute);white-space:nowrap}
+.ag.today{border-color:var(--red);border-width:2px}.ag.today .away{color:var(--red);font-weight:600}
+.ag.mine{border-left:6px solid var(--ink)}
+.ag.past{opacity:.6}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--mute)}
+.feed{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
 .person{border-top:1px solid #E6E9EE;padding:12px 0}
 .btns{display:flex;flex-wrap:wrap;gap:10px}
@@ -64,9 +81,10 @@ button:disabled{opacity:.5;cursor:default}
 <h1>Script Tracker</h1>
 <div class="who"><span id="who">Not signed in.</span><button type="button" id="pinBtn" hidden>Change my PIN</button><button type="button" id="outBtn" hidden>Sign out</button></div>
 <nav aria-label="Sections" id="nav" hidden>
-<button type="button" data-tab="episodes" aria-pressed="true">Episodes</button>
+<button type="button" data-tab="calendar" aria-pressed="true">Calendar</button>
+<button type="button" data-tab="episodes" aria-pressed="false">Episodes</button>
 <button type="button" data-tab="send" aria-pressed="false">Send an update</button>
-<button type="button" data-tab="cal" aria-pressed="false" id="calTab" hidden>Calendar</button>
+<button type="button" data-tab="cal" aria-pressed="false" id="calTab" hidden>Master calendar</button>
 <button type="button" data-tab="manage" aria-pressed="false" id="manTab" hidden>Manage</button>
 <button type="button" data-tab="how" aria-pressed="false">How it works</button>
 </nav>
@@ -97,6 +115,13 @@ button:disabled{opacity:.5;cursor:default}
 </form></div>
 </section>
 
+<section id="calendar">
+<div class="feed"><span class="meta" id="feedLine"></span><button class="x" type="button" id="syncBtn">Refresh</button></div>
+<div id="nextBox"></div>
+<div id="agenda"></div>
+<details id="pastBox" hidden><summary>Earlier dates</summary><div id="pastList"></div></details>
+</section>
+
 <section id="episodes">
 <div id="epList"></div>
 <h2 style="margin-top:26px">Latest updates</h2>
@@ -118,20 +143,19 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 
 <section id="cal">
-<div class="card"><h2>Your calendar</h2>
-<p class="note" style="margin-top:0">Dates you add here are drafts. Only you can see a draft. Nobody else sees a date until you publish.</p>
+<div class="card"><h2>Master calendar</h2>
+<p class="note" style="margin-top:0">This is your own working calendar. A date you add here is private. Only you can see it. Tap Share on a date to show it to the seniors and to that episode's writer. Dates from the shared Google Calendar are marked Google and are changed in Google.</p>
 <div id="calList"></div>
-<div class="btns"><button class="go" type="button" id="pubBtn">Publish drafts</button></div>
 <div class="msg" id="pubMsg" role="status"></div>
 </div>
-<div class="card"><h2>Add a due date</h2>
+<div class="card"><h2>Add a private date</h2>
 <form id="dateForm">
 <label for="dEp">Episode</label><select id="dEp"></select>
 <div class="grid2">
 <div><label for="dLabel">What is due</label><select id="dLabel"></select></div>
 <div><label for="dDue">Date</label><input id="dDue" type="date" required></div>
 </div>
-<button class="go" type="submit">Add as draft</button>
+<button class="go" type="submit">Add private date</button>
 <div class="msg" id="dMsg" role="status"></div>
 </form></div>
 </section>
@@ -165,6 +189,20 @@ button:disabled{opacity:.5;cursor:default}
 <div class="msg" id="aMsg" role="status"></div>
 </form></div>
 
+<div class="card" id="feedCard" hidden><h2>Google Calendar link</h2>
+<p class="note" style="margin-top:0" id="feedState"></p>
+<ol class="steps">
+<li>In Google Calendar on a computer, make a calendar for the show. Share it with the showrunner, his assistant, Graham and Jordon, with permission to make changes.</li>
+<li>Open that calendar's settings. Scroll to "Secret address in iCal format." Copy it.</li>
+<li>Paste it here and tap Save. Treat that address like a password.</li>
+<li>Name events with the episode number first, like "201 Outline." The app files it under episode 201. Anything else shows only to seniors and the showrunner.</li>
+</ol>
+<form id="feedForm">
+<label for="fUrl">Secret address in iCal format</label><input id="fUrl" type="password" autocomplete="off" maxlength="500" placeholder="https://calendar.google.com/calendar/ical/...">
+<div class="btns"><button class="go" type="submit">Save and sync</button><button class="alt" type="button" id="fOff">Unlink</button></div>
+<div class="msg" id="fMsg" role="status"></div>
+</form></div>
+
 <div class="card" id="logCard" hidden><h2>Private log</h2>
 <p class="note" style="margin-top:0">Only seniors and the showrunner can see this. Facts and dates only.</p>
 <form id="logForm">
@@ -190,7 +228,7 @@ button:disabled{opacity:.5;cursor:default}
 
 <section id="how">
 <div class="card"><h2>The steps</h2><ol class="steps">
-<li><strong>Due dates.</strong> The showrunner sets them.</li>
+<li><strong>Due dates.</strong> The showrunner sets them on the shared calendar.</li>
 <li><strong>Break.</strong> The room breaks the episode.</li>
 <li><strong>Outline.</strong> Writer of record. 2 to 3 days after the break.</li>
 <li><strong>Outline notes.</strong> Room notes session. Graham settles any conflict. Writer revises in 1 day.</li>
@@ -267,19 +305,21 @@ function signedOut(){keep(null);S=null;if(timer){clearInterval(timer);timer=null
   $("nav").hidden=true;$("pinBtn").hidden=true;$("outBtn").hidden=true;$("who").textContent="Not signed in.";show("login");loadNames()}
 $("outBtn").addEventListener("click",function(){var t=token;signedOut();if(t)rpc("lof_logout",{p_token:t}).catch(function(){})});
 $("pinBtn").addEventListener("click",function(){show("mypin")});
-$("pinBack").addEventListener("click",function(){show("episodes")});
+$("pinBack").addEventListener("click",function(){show("calendar")});
 $("pinForm").addEventListener("submit",function(ev){ev.preventDefault();var a=$("pNew").value;
   if(a!==$("pNew2").value){$("pMsg").textContent="The two PINs do not match.";return}
   call("lof_set_pin",{p_person:S.me.id,p_pin:a},$("pMsg"),"PIN changed.").then(function(j){if(j){$("pNew").value="";$("pNew2").value=""}})});
 
 function refresh(){return rpc("lof_state",{p_token:token}).then(function(j){S=j;render()},function(e){if(e.message==="not_signed_in")signedOut()})}
 
-function datesList(e,editable){var ol=el("ol","dates");
-  if(!e.dates.length){var li0=el("li");li0.appendChild(el("span","meta","No dates yet."));ol.appendChild(li0)}
+function datesList(e,editable,share){var ol=el("ol","dates");
+  if(!e.dates.length){var li0=el("li");li0.appendChild(el("span","meta",S.me.role==="writer"&&!e.mine?"Dates show only on episodes you are writing.":"No dates yet."));ol.appendChild(li0)}
   e.dates.forEach(function(d){var li=el("li",d.label===e.step?"now":null),l=el("span",null,d.label);
-    if(!d.published)l.appendChild(el("span","pill","Draft"));if(d.assumed)l.appendChild(el("span","pill","Assumed"));
+    if(!d.published)l.appendChild(el("span","pill","Private"));if(d.assumed)l.appendChild(el("span","pill","Assumed"));if(d.source==="gcal"&&S.me.role!=="writer")l.appendChild(el("span","pill","Google"));
     li.appendChild(l);var r=el("span");r.appendChild(el("span","d",fmt(d.due)));
-    if(editable(d)){var b=el("button","x","Remove");b.type="button";b.setAttribute("aria-label","Remove "+d.label+" "+fmt(d.due));
+    if(share&&d.source==="app"){var sb=el("button","x",d.published?"Unshare":"Share");sb.type="button";sb.setAttribute("aria-label",(d.published?"Unshare ":"Share ")+d.label+" "+fmt(d.due));
+      sb.addEventListener("click",function(){call("lof_share_date",{p_id:d.id,p_shared:!d.published},$("pubMsg"),d.published?"Now private.":"Shared.")});r.appendChild(sb)}
+    if(editable(d)&&d.source==="app"){var b=el("button","x","Remove");b.type="button";b.setAttribute("aria-label","Remove "+d.label+" "+fmt(d.due));
       b.addEventListener("click",function(){call("lof_delete_date",{p_id:d.id},null)});r.appendChild(b)}
     li.appendChild(r);ol.appendChild(li)});return ol}
 
@@ -296,17 +336,42 @@ function renderEpisodes(){var box=$("epList");box.textContent="";
     d.appendChild(el("div","meta",(x.kind==="reaction"?"Reaction document":"Day 4 status")+"   |   "+(e?e.ep:"Episode")+"   |   "+person(x.by_id)+"   |   "+when(x.at)));
     d.appendChild(el("p",null,x.body));u.appendChild(d)})}
 
-function renderCal(){var box=$("calList");box.textContent="";var drafts=0;
-  S.episodes.forEach(function(e){box.appendChild(el("h3",null,e.ep+"  "+(e.title||"")));box.appendChild(datesList(e,function(){return true}));
-    e.dates.forEach(function(d){if(!d.published)drafts++})});
-  $("pubBtn").disabled=!drafts;$("pubBtn").textContent=drafts?("Publish "+drafts+(drafts===1?" draft":" drafts")):"No drafts to publish"}
+function renderCal(){var box=$("calList");box.textContent="";
+  box.appendChild(el("h3",null,"General"));box.appendChild(datesList({dates:S.general,step:null,mine:true},function(){return true},true));
+  S.episodes.forEach(function(e){box.appendChild(el("h3",null,e.ep+"  "+(e.title||"")));box.appendChild(datesList(e,function(){return true},true))})}
+
+function dayNum(iso){var p=String(iso).split("-");return Date.UTC(+p[0],+p[1]-1,+p[2])/86400000}
+function todayNum(){var n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/86400000}
+function away(n){return n===0?"Today":n===1?"Tomorrow":n>1?"In "+n+" days":n===-1?"Yesterday":(-n)+" days ago"}
+function agRow(it,t){var n=dayNum(it.due)-t,d=new Date(it.due+"T12:00:00");
+  var r=el("div","ag"+(n===0?" today":"")+(n<0?" past":"")+(it.mine?" mine":""));
+  var day=el("div","day");day.appendChild(el("b",null,String(d.getDate())));day.appendChild(el("span",null,d.toLocaleDateString(undefined,{weekday:"short"})));
+  var w=el("div","what"),b=el("b",null,it.label);if(!it.published)b.appendChild(el("span","pill","Private"));if(it.assumed)b.appendChild(el("span","pill","Assumed"));
+  w.appendChild(b);w.appendChild(el("div","meta",it.where+(it.writer?"   |   "+it.writer:"")));
+  r.appendChild(day);r.appendChild(w);r.appendChild(el("div","away",away(n)));return r}
+function renderAgenda(){var items=[],t=todayNum();
+  S.episodes.forEach(function(e){e.dates.forEach(function(d){items.push({due:d.due,label:d.label,published:d.published,assumed:d.assumed,mine:e.mine,where:e.ep+(e.title?"  "+e.title:""),writer:e.writer_id?person(e.writer_id):""})})});
+  S.general.forEach(function(d){items.push({due:d.due,label:d.label,published:d.published,assumed:d.assumed,mine:false,where:"General",writer:""})});
+  items.sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
+  var up=items.filter(function(i){return dayNum(i.due)>=t}),past=items.filter(function(i){return dayNum(i.due)<t}).reverse();
+  var f=S.feed||{},line=f.linked?(f.synced?"Linked to Google Calendar. Updated "+when(f.synced)+".":"Linked to Google Calendar. Waiting for the first update."):"Not linked to Google Calendar yet.";
+  if(f.error)line+="  "+f.error;$("feedLine").textContent=line;$("syncBtn").hidden=!f.linked;
+  var nb=$("nextBox");nb.textContent="";var mineUp=up.filter(function(i){return i.mine}),nx=(S.me.role==="writer"||mineUp.length)?mineUp[0]:up[0];
+  if(nx){var c=el("div","next");c.appendChild(el("div","k",nx.mine?"YOUR NEXT DUE DATE":"NEXT DUE DATE"));c.appendChild(el("div","big",nx.label+", "+fmt(nx.due)));
+    c.appendChild(el("div","sub",nx.where+"   |   "+away(dayNum(nx.due)-t)));nb.appendChild(c)}
+  var ag=$("agenda");ag.textContent="";
+  if(!up.length){var c0=el("div","card");c0.appendChild(el("div","meta",S.me.role==="writer"?"Nothing is due on your episodes right now. You only see dates for episodes you are writing.":"No upcoming dates."));ag.appendChild(c0)}
+  var cur="";up.forEach(function(i){var m=new Date(i.due+"T12:00:00").toLocaleDateString(undefined,{month:"long",year:"numeric"}).toUpperCase();
+    if(m!==cur){cur=m;ag.appendChild(el("div","month",m))}ag.appendChild(agRow(i,t))});
+  var pl=$("pastList");pl.textContent="";past.slice(0,60).forEach(function(i){pl.appendChild(agRow(i,t))});$("pastBox").hidden=!past.length}
 
 function renderManage(){var m=S.me.role,eps=S.episodes.map(function(e){return [e.id,e.ep+"  "+(e.title||"")]});
   var ppl=S.people.filter(function(p){return p.active}).map(function(p){return [p.id,p.name]});
   var srs=S.people.filter(function(p){return p.active&&p.role==="senior"}).map(function(p){return [p.id,p.name]});
   fillSelect("mEp",eps,["","New episode"]);fillSelect("mWriter",ppl,["","Not set"]);fillSelect("mPaired",srs,["","None"]);
-  ["uEp","dEp","aEp","gEp"].forEach(function(id){fillSelect(id,eps)});
-  $("assumeCard").hidden=m!=="senior";$("logCard").hidden=m==="writer";$("peopleCard").hidden=m!=="senior";
+  ["uEp","dEp","aEp","gEp"].forEach(function(id){fillSelect(id,eps,id==="dEp"?["","No episode (general)"]:null)});
+  $("assumeCard").hidden=m!=="senior";$("feedCard").hidden=m!=="senior";$("logCard").hidden=m==="writer";
+  $("feedState").textContent=(S.feed&&S.feed.linked)?"A Google Calendar is linked. The address is hidden. Paste a new one to replace it.":"No Google Calendar is linked yet.";$("fOff").hidden=!(S.feed&&S.feed.linked);$("peopleCard").hidden=m!=="senior";
   if(m==="writer")return;
   var lg=$("logList");lg.textContent="";if(!S.log.length)lg.appendChild(el("div","meta","Nothing logged."));
   S.log.forEach(function(x){var d=el("div","upd"),e=epById(x.episode_id);
@@ -332,15 +397,21 @@ $("mEp").addEventListener("change",syncEpForm);
 
 function render(){$("who").textContent=S.me.name+"   |   "+ROLE[S.me.role];$("nav").hidden=false;$("pinBtn").hidden=false;$("outBtn").hidden=false;
   $("calTab").hidden=S.me.role!=="showrunner";$("manTab").hidden=S.me.role==="writer";
-  renderEpisodes();renderManage();if(S.me.role==="showrunner")renderCal();
+  renderAgenda();renderEpisodes();renderManage();if(S.me.role==="showrunner")renderCal();
   var act=document.activeElement;if(!(act&&$("epForm").contains(act)))syncEpForm();
-  if(document.querySelector("section.on").id==="login")show("episodes")}
+  if(document.querySelector("section.on").id==="login")show("calendar")}
 
 $("updForm").addEventListener("submit",function(ev){ev.preventDefault();var t=$("uText").value.trim();if(!t||!$("uEp").value){$("uMsg").textContent="Pick an episode and write your update.";return}
   $("uGo").disabled=true;call("lof_send_update",{p_episode:$("uEp").value,p_kind:$("uKind").value,p_body:t},$("uMsg"),"Sent.").then(function(j){if(j)$("uText").value="";$("uGo").disabled=false})});
-$("dateForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("dEp").value,p_label:$("dLabel").value,p_due:$("dDue").value},$("dMsg"),"Added as a draft.")});
+$("dateForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("dEp").value||null,p_label:$("dLabel").value,p_due:$("dDue").value},$("dMsg"),"Added. Only you can see it until you share it.")});
+function sync(force,msgEl){if(msgEl)msgEl.textContent="Checking Google Calendar.";return rpc("lof_sync",{p_token:token,p_force:!!force}).then(function(j){if(msgEl)msgEl.textContent=j&&j.ok?"":"Google Calendar could not be read just now.";return refresh()},function(){if(msgEl)msgEl.textContent="";return refresh()})}
+$("syncBtn").addEventListener("click",function(){$("syncBtn").disabled=true;sync(true,null).then(function(){$("syncBtn").disabled=false})});
+$("feedForm").addEventListener("submit",function(ev){ev.preventDefault();var u=$("fUrl").value.trim(),m=$("fMsg");if(!u){m.textContent="Paste the secret address first.";return}
+  m.textContent="Saving and reading the calendar.";rpc("lof_set_feed",{p_token:token,p_url:u}).then(function(j){
+    if(j.ok){$("fUrl").value="";m.textContent="Linked. "+(j.count||0)+" dates read."}else m.textContent=j.error==="bad_address"?"That is not a Google secret iCal address. It starts with https://calendar.google.com/calendar/ical/ and ends with .ics":"Saved, but Google did not return the calendar. Check the address.";
+    return refresh()},function(e){m.textContent=e.message==="not_allowed"?"Only seniors can link the calendar.":"That did not save. Try again in a moment."})});
+$("fOff").addEventListener("click",function(){var m=$("fMsg");rpc("lof_set_feed",{p_token:token,p_url:""}).then(function(){m.textContent="Unlinked. Google dates were removed from the app.";return refresh()},function(){m.textContent="That did not work."})});
 $("aForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("aEp").value,p_label:$("aLabel").value,p_due:$("aDue").value},$("aMsg"),"Added as assumed.")});
-$("pubBtn").addEventListener("click",function(){call("lof_publish_dates",{},$("pubMsg"),"Published. Everyone can see these dates now.")});
 $("epForm").addEventListener("submit",function(ev){ev.preventDefault();var isNew=!$("mEp").value;
   call("lof_save_episode",{p_id:$("mEp").value||null,p_ep:$("mNum").value,p_title:$("mTitle").value,p_writer:$("mWriter").value||null,p_paired:$("mPaired").value||null,p_step:$("mStep").value,p_status:$("mStatus").value,p_sort:parseInt($("mSort").value,10)||0},$("mMsg"))
    .then(function(j){if(j&&isNew){$("mEp").value="";syncEpForm()}})});
@@ -351,7 +422,7 @@ $("logForm").addEventListener("submit",function(ev){ev.preventDefault();call("lo
 $("addForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_person",{p_id:null,p_name:$("nName").value,p_role:$("nRole").value,p_active:true},$("nMsg"),"Added. Now give them a PIN.").then(function(j){if(j)$("nName").value=""})});
 
 STEPS.forEach(function(s){opt($("mStep"),s,s)});LABELS.forEach(function(s){opt($("dLabel"),s,s);opt($("aLabel"),s,s)});
-function start(){if(!token){signedOut();return}refresh().then(function(){if(S&&!timer)timer=setInterval(function(){if(!document.hidden&&token)refresh()},30000)})}
+function start(){if(!token){signedOut();return}refresh().then(function(){if(!S)return;sync(false,null);if(!timer)timer=setInterval(function(){if(!document.hidden&&token)refresh()},30000)})}
 start();
 })();
 </script>
