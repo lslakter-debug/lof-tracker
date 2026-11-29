@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="LOF Tracker">
+<meta name="theme-color" content="#0E1A2B">
+<title>Line of Fire S2: Script Tracker</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{--ink:#0E1A2B;--paper:#F3F4F6;--card:#FFFFFF;--line:#D5DAE1;--mute:#4A5668;--red:#B4321C;--coral:#FF8A73;--ok:#1C6B48;--warn:#8A5A00}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Inter,system-ui,sans-serif;font-size:16px;line-height:1.5}
+header{background:var(--ink);color:var(--paper);padding:26px 20px 22px}
+.wrap{max-width:760px;margin:0 auto}
+.eyebrow{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;color:var(--coral)}
+h1{font-family:'Space Grotesk',sans-serif;font-size:32px;line-height:1.05;margin:6px 0 8px;letter-spacing:-.02em}
+h2{font-family:'Space Grotesk',sans-serif;font-size:21px;margin:0 0 12px}
+h3{font-family:'Space Grotesk',sans-serif;font-size:17px;margin:18px 0 6px}
+.who{color:#C9D1DC;font-size:14px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.who button{font:inherit;font-size:14px;background:none;border:0;color:var(--coral);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+nav button{font:inherit;font-weight:600;font-size:14px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid #3A4A63;background:transparent;color:var(--paper);cursor:pointer}
+nav button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+main{padding:22px 20px 64px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.ep{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red)}
+.title{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:20px}
+.meta{font-size:14px;color:var(--mute)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--ink);color:var(--paper)}
+.tag.ok{background:var(--ok)}.tag.behind{background:var(--warn)}.tag.took{background:var(--red)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:1px 7px;border-radius:999px;border:1px solid var(--mute);color:var(--mute);margin-left:6px}
+ol.dates{list-style:none;margin:14px 0 0;padding:0;border-top:1px solid #E6E9EE}
+ol.dates li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid #E6E9EE;font-size:15px}
+ol.dates .d{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--mute);white-space:nowrap}
+ol.dates li.now{font-weight:600}ol.dates li.now .d{color:var(--red)}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+select,textarea,input[type=text],input[type=password],input[type=date],input[type=number]{font:inherit;width:100%;padding:10px 12px;border:1px solid #8A95A6;border-radius:8px;background:#fff;color:var(--ink);min-height:44px}
+textarea{min-height:110px;resize:vertical}
+button.go,button.alt,button.x{font:inherit;font-weight:600;min-height:44px;padding:0 18px;margin-top:14px;border-radius:8px;cursor:pointer}
+button.go{border:0;background:var(--red);color:#fff}
+button.alt{border:1px solid var(--ink);background:#fff;color:var(--ink)}
+button.x{border:0;background:none;color:var(--red);text-decoration:underline;margin:0;padding:0 6px;font-weight:500;font-size:13px}
+button:disabled{opacity:.5;cursor:default}
+.note{font-size:14px;color:var(--mute);margin:8px 0 0}
+.msg{font-size:14px;margin-top:10px;min-height:20px}
+.upd{border-top:1px solid #E6E9EE;padding:12px 0}.upd:first-child{border-top:0}
+.upd p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.steps li{margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 12px}
+.person{border-top:1px solid #E6E9EE;padding:12px 0}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="eyebrow">LINE OF FIRE / SEASON 2</div>
+<h1>Script Tracker</h1>
+<div class="who"><span id="who">Not signed in.</span><button type="button" id="pinBtn" hidden>Change my PIN</button><button type="button" id="outBtn" hidden>Sign out</button></div>
+<nav aria-label="Sections" id="nav" hidden>
+<button type="button" data-tab="episodes" aria-pressed="true">Episodes</button>
+<button type="button" data-tab="send" aria-pressed="false">Send an update</button>
+<button type="button" data-tab="cal" aria-pressed="false" id="calTab" hidden>Calendar</button>
+<button type="button" data-tab="manage" aria-pressed="false" id="manTab" hidden>Manage</button>
+<button type="button" data-tab="how" aria-pressed="false">How it works</button>
+</nav>
+</div></header>
+<main><div class="wrap">
+
+<section id="login" class="on">
+<div class="card">
+<h2 id="loginTitle">Sign in</h2>
+<p class="note" id="loginNote" style="margin-top:0">Pick your name and type your PIN.</p>
+<form id="loginForm">
+<label for="lName">Your name</label><select id="lName"></select>
+<label for="lPin">PIN</label><input id="lPin" type="password" inputmode="numeric" autocomplete="off" minlength="6" maxlength="12" required>
+<div id="lPin2Box" hidden><label for="lPin2">Type the PIN again</label><input id="lPin2" type="password" inputmode="numeric" autocomplete="off" maxlength="12"></div>
+<button class="go" type="submit" id="lGo">Sign in</button>
+<div class="msg" id="lMsg" role="status"></div>
+</form>
+</div>
+</section>
+
+<section id="mypin">
+<div class="card"><h2>Change my PIN</h2>
+<form id="pinForm">
+<label for="pNew">New PIN, 6 digits or more</label><input id="pNew" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+<label for="pNew2">Type it again</label><input id="pNew2" type="password" inputmode="numeric" autocomplete="off" maxlength="12" required>
+<div class="btns"><button class="go" type="submit">Save PIN</button><button class="alt" type="button" id="pinBack">Back</button></div>
+<div class="msg" id="pMsg" role="status"></div>
+</form></div>
+</section>
+
+<section id="episodes">
+<div id="epList"></div>
+<h2 style="margin-top:26px">Latest updates</h2>
+<div class="card" id="updList"></div>
+</section>
+
+<section id="send">
+<div class="card"><h2>Send an update</h2>
+<form id="updForm">
+<label for="uKind">What is this?</label>
+<select id="uKind"><option value="day4">Day 4 status</option><option value="reaction">Reaction document</option></select>
+<label for="uEp">Episode</label><select id="uEp"></select>
+<label for="uText">Your update</label>
+<textarea id="uText" required placeholder="Day 4: how many acts are written and where the trouble is."></textarea>
+<button class="go" type="submit" id="uGo">Send</button>
+<div class="msg" id="uMsg" role="status"></div>
+</form>
+<p class="note">Everyone on the staff can read updates.</p></div>
+</section>
+
+<section id="cal">
+<div class="card"><h2>Your calendar</h2>
+<p class="note" style="margin-top:0">Dates you add here are drafts. Only you can see a draft. Nobody else sees a date until you publish.</p>
+<div id="calList"></div>
+<div class="btns"><button class="go" type="button" id="pubBtn">Publish drafts</button></div>
+<div class="msg" id="pubMsg" role="status"></div>
+</div>
+<div class="card"><h2>Add a due date</h2>
+<form id="dateForm">
+<label for="dEp">Episode</label><select id="dEp"></select>
+<div class="grid2">
+<div><label for="dLabel">What is due</label><select id="dLabel"></select></div>
+<div><label for="dDue">Date</label><input id="dDue" type="date" required></div>
+</div>
+<button class="go" type="submit">Add as draft</button>
+<div class="msg" id="dMsg" role="status"></div>
+</form></div>
+</section>
+
+<section id="manage">
+<div class="card"><h2>Episodes</h2>
+<form id="epForm">
+<label for="mEp">Episode</label><select id="mEp"></select>
+<div class="grid2">
+<div><label for="mNum">Number</label><input id="mNum" type="text" maxlength="20" required></div>
+<div><label for="mTitle">Title</label><input id="mTitle" type="text" maxlength="120"></div>
+<div><label for="mWriter">Writer of record</label><select id="mWriter"></select></div>
+<div><label for="mPaired">Paired senior</label><select id="mPaired"></select></div>
+<div><label for="mStep">Current step</label><select id="mStep"></select></div>
+<div><label for="mStatus">Status</label><select id="mStatus"><option>On track</option><option>Behind</option><option>Seniors took over</option><option>Done</option></select></div>
+<div><label for="mSort">List order</label><input id="mSort" type="number" value="0"></div>
+</div>
+<div class="btns"><button class="go" type="submit">Save episode</button><button class="alt" type="button" id="mDel">Delete episode</button></div>
+<div class="msg" id="mMsg" role="status"></div>
+</form></div>
+
+<div class="card" id="assumeCard" hidden><h2>Missing date</h2>
+<p class="note" style="margin-top:0">If the showrunner has not set a date, add the default clock date here. It shows as assumed. Tell him which date you assumed.</p>
+<form id="aForm">
+<label for="aEp">Episode</label><select id="aEp"></select>
+<div class="grid2">
+<div><label for="aLabel">What is due</label><select id="aLabel"></select></div>
+<div><label for="aDue">Date</label><input id="aDue" type="date" required></div>
+</div>
+<button class="go" type="submit">Add assumed date</button>
+<div class="msg" id="aMsg" role="status"></div>
+</form></div>
+
+<div class="card" id="logCard" hidden><h2>Private log</h2>
+<p class="note" style="margin-top:0">Only seniors and the showrunner can see this. Facts and dates only.</p>
+<form id="logForm">
+<label for="gEp">Episode</label><select id="gEp"></select>
+<label for="gWhat">What happened</label>
+<select id="gWhat"><option>Missed date</option><option>Unfinished work</option><option>Missed day 4 status</option><option>Seniors took over</option></select>
+<label for="gNote">Note</label><input id="gNote" type="text" maxlength="300">
+<button class="go" type="submit">Add to log</button>
+<div class="msg" id="gMsg" role="status"></div>
+</form>
+<div id="logList" style="margin-top:14px"></div></div>
+
+<div class="card" id="peopleCard" hidden><h2>People and PINs</h2>
+<p class="note" style="margin-top:0">Nobody can sign in until you give them a PIN. A PIN is 6 digits or more. Setting a new PIN signs that person out everywhere.</p>
+<div id="peopleList"></div>
+<h3>Add a person</h3>
+<form id="addForm"><div class="grid2">
+<div><label for="nName">Name</label><input id="nName" type="text" maxlength="60" required></div>
+<div><label for="nRole">Access</label><select id="nRole"><option value="writer">Writer</option><option value="senior">Senior</option><option value="showrunner">Showrunner</option></select></div>
+</div><button class="go" type="submit">Add</button><div class="msg" id="nMsg" role="status"></div></form>
+</div>
+</section>
+
+<section id="how">
+<div class="card"><h2>The steps</h2><ol class="steps">
+<li><strong>Due dates.</strong> The showrunner sets them.</li>
+<li><strong>Break.</strong> The room breaks the episode.</li>
+<li><strong>Outline.</strong> Writer of record. 2 to 3 days after the break.</li>
+<li><strong>Outline notes.</strong> Room notes session. Graham settles any conflict. Writer revises in 1 day.</li>
+<li><strong>Day 4 status.</strong> One status line. This is the time to say you are behind.</li>
+<li><strong>First draft.</strong> Day 7 to 9. Goes to Graham, Logan and Jordon.</li>
+<li><strong>Senior notes.</strong> The three confer. Graham has final say.</li>
+<li><strong>Writer rewrite.</strong> If time allows.</li>
+<li><strong>Senior rewrite.</strong> Graham splits by act in even shares, then joins.</li>
+<li><strong>Handoff.</strong> To the showrunner, one week after the first draft.</li>
+<li><strong>Outside notes.</strong> Reaction document the same day. Feedback in 24 hours. Notes pass in 2 days.</li>
+<li><strong>Single act.</strong> From episode 4 or 5, one act can go to a second writer.</li>
+</ol></div>
+<div class="card"><h2>The rules</h2><ol class="steps">
+<li>The calendar is the only place a due date lives.</li>
+<li>A spoken date is not real until the showrunner enters it.</li>
+<li>A missing date starts the default clock.</li>
+<li>Day 4 is the time to say you are behind.</li>
+<li>Missed or unfinished means the seniors take the script over.</li>
+<li>Notes passes always belong to the writer of record.</li>
+<li>One step, one name.</li>
+</ol></div>
+</section>
+
+</div></main>
+<script>
+(function(){
+var API="https://itcqjwzevnoxziayyslp.supabase.co/rest/v1/rpc/";
+var KEY="sb_publishable_M1snKzr-y6P_NQ_-UmClbg_3LogBUM5";
+var STEPS=["Break","Outline","Outline notes","First draft","Senior notes","Writer rewrite","Senior rewrite","With showrunner","Outside notes","Notes pass","Done"];
+var LABELS=["Break ends","Outline","Outline notes","Revised outline","Day 4 status","First draft","With showrunner","Reaction document","Senior feedback","Notes pass"];
+var ROLE={senior:"Senior",writer:"Writer",showrunner:"Showrunner"};
+var $=function(id){return document.getElementById(id)};
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+function opt(sel,value,text){var o=el("option",null,text);o.value=value;sel.appendChild(o);return o}
+function fmt(iso){var d=new Date(iso+"T12:00:00");return isNaN(d)?String(iso):d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})}
+function when(t){var d=new Date(t);return isNaN(d)?"":d.toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}
+var token=null,S=null,setupMode=false,timer=null,delArmed=false;
+try{token=localStorage.getItem("lof_token")}catch(e){}
+function keep(t){token=t;try{if(t)localStorage.setItem("lof_token",t);else localStorage.removeItem("lof_token")}catch(e){}}
+
+function rpc(fn,args){return fetch(API+fn,{method:"POST",headers:{"apikey":KEY,"Authorization":"Bearer "+KEY,"Content-Type":"application/json"},body:JSON.stringify(args||{})})
+  .then(function(r){return r.json().then(function(j){if(!r.ok){var e=new Error((j&&j.message)||"error");throw e}return j})})}
+function call(fn,args,msgEl,okText){if(msgEl)msgEl.textContent="Working.";args=args||{};args.p_token=token;
+  return rpc(fn,args).then(function(j){if(j&&j.ok===false){if(msgEl)msgEl.textContent=j.error==="pin_format"?"A PIN must be 6 to 12 digits.":"That did not work.";return null}
+    if(msgEl)msgEl.textContent=okText||"Saved.";return refresh().then(function(){return j})},
+   function(e){if(e.message==="not_signed_in"){signedOut();return null}
+    if(msgEl)msgEl.textContent=e.message==="not_allowed"?"Your access level does not allow that.":e.message==="bad_input"?"Check what you typed and try again.":"That did not save. Try again in a moment.";return null})}
+
+function show(id){document.querySelectorAll("section").forEach(function(s){s.classList.toggle("on",s.id===id)});
+  document.querySelectorAll("nav button").forEach(function(x){x.setAttribute("aria-pressed",x.dataset.tab===id?"true":"false")})}
+document.querySelectorAll("nav button").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.tab)})});
+
+function person(id){var p=S&&S.people.filter(function(x){return x.id===id})[0];return p?p.name:"Not set"}
+function epById(id){return S&&S.episodes.filter(function(x){return x.id===id})[0]}
+function fillSelect(id,items,first){var s=$(id),v=s.value;s.textContent="";if(first)opt(s,first[0],first[1]);items.forEach(function(i){opt(s,i[0],i[1])});if(v)s.value=v;if(s.selectedIndex<0)s.selectedIndex=0}
+
+function loadNames(){return rpc("lof_names").then(function(j){setupMode=!!j.setup;var s=$("lName");s.textContent="";
+  j.people.forEach(function(p){if(setupMode&&!p.senior)return;var o=opt(s,p.id,p.name+(!setupMode&&!p.ready?"  (no PIN yet)":""));if(!setupMode&&!p.ready)o.disabled=true});
+  $("loginTitle").textContent=setupMode?"First time setup":"Sign in";
+  $("loginNote").textContent=setupMode?"Nobody has a PIN yet. Pick your name and choose your own PIN, 6 digits or more. After that you give everyone else a PIN under Manage.":"Pick your name and type your PIN.";
+  $("lPin2Box").hidden=!setupMode;$("lGo").textContent=setupMode?"Set my PIN":"Sign in"},
+  function(){$("lMsg").textContent="The app cannot reach its data right now. Try again in a moment."})}
+
+$("loginForm").addEventListener("submit",function(ev){ev.preventDefault();var m=$("lMsg"),pin=$("lPin").value;
+  if(!/^[0-9]{6,12}$/.test(pin)){m.textContent="A PIN is 6 to 12 digits.";return}
+  if(setupMode&&pin!==$("lPin2").value){m.textContent="The two PINs do not match.";return}
+  m.textContent="Checking.";
+  rpc(setupMode?"lof_setup":"lof_login",{p_person:$("lName").value,p_pin:pin}).then(function(j){
+    if(j.ok){keep(j.token);$("lPin").value="";$("lPin2").value="";m.textContent="";start()}
+    else m.textContent=j.error==="locked"?"Too many wrong tries. Wait 15 minutes.":j.error==="bad_pin"?"Wrong PIN.":j.error==="no_pin"?"This name has no PIN yet. Ask a senior.":j.error==="already_set_up"?"Setup is already done. Reload the page and sign in.":"That did not work."},
+   function(){m.textContent="Sign in failed. Try again in a moment."})});
+
+function signedOut(){keep(null);S=null;if(timer){clearInterval(timer);timer=null}
+  $("nav").hidden=true;$("pinBtn").hidden=true;$("outBtn").hidden=true;$("who").textContent="Not signed in.";show("login");loadNames()}
+$("outBtn").addEventListener("click",function(){var t=token;signedOut();if(t)rpc("lof_logout",{p_token:t}).catch(function(){})});
+$("pinBtn").addEventListener("click",function(){show("mypin")});
+$("pinBack").addEventListener("click",function(){show("episodes")});
+$("pinForm").addEventListener("submit",function(ev){ev.preventDefault();var a=$("pNew").value;
+  if(a!==$("pNew2").value){$("pMsg").textContent="The two PINs do not match.";return}
+  call("lof_set_pin",{p_person:S.me.id,p_pin:a},$("pMsg"),"PIN changed.").then(function(j){if(j){$("pNew").value="";$("pNew2").value=""}})});
+
+function refresh(){return rpc("lof_state",{p_token:token}).then(function(j){S=j;render()},function(e){if(e.message==="not_signed_in")signedOut()})}
+
+function datesList(e,editable){var ol=el("ol","dates");
+  if(!e.dates.length){var li0=el("li");li0.appendChild(el("span","meta","No dates yet."));ol.appendChild(li0)}
+  e.dates.forEach(function(d){var li=el("li",d.label===e.step?"now":null),l=el("span",null,d.label);
+    if(!d.published)l.appendChild(el("span","pill","Draft"));if(d.assumed)l.appendChild(el("span","pill","Assumed"));
+    li.appendChild(l);var r=el("span");r.appendChild(el("span","d",fmt(d.due)));
+    if(editable(d)){var b=el("button","x","Remove");b.type="button";b.setAttribute("aria-label","Remove "+d.label+" "+fmt(d.due));
+      b.addEventListener("click",function(){call("lof_delete_date",{p_id:d.id},null)});r.appendChild(b)}
+    li.appendChild(r);ol.appendChild(li)});return ol}
+
+function renderEpisodes(){var box=$("epList");box.textContent="";
+  if(!S.episodes.length){var c0=el("div","card");c0.appendChild(el("div","meta","No episodes yet."));box.appendChild(c0)}
+  S.episodes.forEach(function(e){var c=el("div","card"),r=el("div","row"),l=el("div");
+    l.appendChild(el("div","ep",e.ep));l.appendChild(el("div","title",e.title||"Untitled"));
+    var st=e.status;r.appendChild(l);r.appendChild(el("span","tag "+(st==="On track"?"ok":st==="Behind"?"behind":st==="Seniors took over"?"took":""),st));c.appendChild(r);
+    c.appendChild(el("div","meta","Writer of record: "+person(e.writer_id)+"   |   Paired senior: "+(e.paired_id?person(e.paired_id):"None")));
+    c.appendChild(el("div","meta","Current step: "+e.step));
+    c.appendChild(datesList(e,function(d){return S.me.role==="senior"&&d.assumed}));box.appendChild(c)});
+  var u=$("updList");u.textContent="";if(!S.updates.length)u.appendChild(el("div","meta","No updates yet."));
+  S.updates.forEach(function(x){var d=el("div","upd"),e=epById(x.episode_id);
+    d.appendChild(el("div","meta",(x.kind==="reaction"?"Reaction document":"Day 4 status")+"   |   "+(e?e.ep:"Episode")+"   |   "+person(x.by_id)+"   |   "+when(x.at)));
+    d.appendChild(el("p",null,x.body));u.appendChild(d)})}
+
+function renderCal(){var box=$("calList");box.textContent="";var drafts=0;
+  S.episodes.forEach(function(e){box.appendChild(el("h3",null,e.ep+"  "+(e.title||"")));box.appendChild(datesList(e,function(){return true}));
+    e.dates.forEach(function(d){if(!d.published)drafts++})});
+  $("pubBtn").disabled=!drafts;$("pubBtn").textContent=drafts?("Publish "+drafts+(drafts===1?" draft":" drafts")):"No drafts to publish"}
+
+function renderManage(){var m=S.me.role,eps=S.episodes.map(function(e){return [e.id,e.ep+"  "+(e.title||"")]});
+  var ppl=S.people.filter(function(p){return p.active}).map(function(p){return [p.id,p.name]});
+  var srs=S.people.filter(function(p){return p.active&&p.role==="senior"}).map(function(p){return [p.id,p.name]});
+  fillSelect("mEp",eps,["","New episode"]);fillSelect("mWriter",ppl,["","Not set"]);fillSelect("mPaired",srs,["","None"]);
+  ["uEp","dEp","aEp","gEp"].forEach(function(id){fillSelect(id,eps)});
+  $("assumeCard").hidden=m!=="senior";$("logCard").hidden=m==="writer";$("peopleCard").hidden=m!=="senior";
+  if(m==="writer")return;
+  var lg=$("logList");lg.textContent="";if(!S.log.length)lg.appendChild(el("div","meta","Nothing logged."));
+  S.log.forEach(function(x){var d=el("div","upd"),e=epById(x.episode_id);
+    d.appendChild(el("div","meta",x.what+"   |   "+(e?e.ep:"Episode")+"   |   "+person(x.by_id)+"   |   "+when(x.at)));if(x.note)d.appendChild(el("p",null,x.note));lg.appendChild(d)});
+  if(m!=="senior")return;
+  var pl=$("peopleList");pl.textContent="";
+  S.people.forEach(function(p,i){var d=el("div","person");d.appendChild(el("div","title",p.name));
+    d.appendChild(el("div","meta",(p.has_pin?"Has a PIN":"No PIN yet")+(p.active?"":"   |   Turned off")));
+    var g=el("div","grid2"),a=el("div"),b=el("div");
+    var rl=el("label",null,"Access");rl.htmlFor="pr"+i;var rs=el("select");rs.id="pr"+i;Object.keys(ROLE).forEach(function(k){opt(rs,k,ROLE[k])});rs.value=p.role;a.appendChild(rl);a.appendChild(rs);
+    var al=el("label",null,"Can sign in");al.htmlFor="pa"+i;var as=el("select");as.id="pa"+i;opt(as,"1","Yes");opt(as,"0","No");as.value=p.active?"1":"0";b.appendChild(al);b.appendChild(as);
+    g.appendChild(a);g.appendChild(b);d.appendChild(g);
+    var pin=el("label",null,"New PIN for "+p.name);pin.htmlFor="pp"+i;var pi=el("input");pi.id="pp"+i;pi.type="password";pi.inputMode="numeric";pi.autocomplete="off";pi.maxLength=12;d.appendChild(pin);d.appendChild(pi);
+    var msg=el("div","msg");msg.setAttribute("role","status");var bt=el("div","btns");
+    var s1=el("button","alt","Save access");s1.type="button";s1.addEventListener("click",function(){call("lof_save_person",{p_id:p.id,p_name:p.name,p_role:rs.value,p_active:as.value==="1"},msg)});
+    var s2=el("button","alt","Set PIN");s2.type="button";s2.addEventListener("click",function(){if(!/^[0-9]{6,12}$/.test(pi.value)){msg.textContent="A PIN is 6 to 12 digits.";return}call("lof_set_pin",{p_person:p.id,p_pin:pi.value},msg,"PIN set.")});
+    bt.appendChild(s1);bt.appendChild(s2);d.appendChild(bt);d.appendChild(msg);pl.appendChild(d)})}
+
+function syncEpForm(){var e=epById($("mEp").value);delArmed=false;$("mDel").textContent="Delete episode";$("mDel").disabled=!e;
+  $("mNum").value=e?e.ep:"";$("mTitle").value=e?e.title:"";$("mWriter").value=e&&e.writer_id||"";$("mPaired").value=e&&e.paired_id||"";
+  $("mStep").value=e?e.step:STEPS[0];$("mStatus").value=e?e.status:"On track";$("mSort").value=e?e.sort:S.episodes.length}
+$("mEp").addEventListener("change",syncEpForm);
+
+function render(){$("who").textContent=S.me.name+"   |   "+ROLE[S.me.role];$("nav").hidden=false;$("pinBtn").hidden=false;$("outBtn").hidden=false;
+  $("calTab").hidden=S.me.role!=="showrunner";$("manTab").hidden=S.me.role==="writer";
+  renderEpisodes();renderManage();if(S.me.role==="showrunner")renderCal();
+  var act=document.activeElement;if(!(act&&$("epForm").contains(act)))syncEpForm();
+  if(document.querySelector("section.on").id==="login")show("episodes")}
+
+$("updForm").addEventListener("submit",function(ev){ev.preventDefault();var t=$("uText").value.trim();if(!t||!$("uEp").value){$("uMsg").textContent="Pick an episode and write your update.";return}
+  $("uGo").disabled=true;call("lof_send_update",{p_episode:$("uEp").value,p_kind:$("uKind").value,p_body:t},$("uMsg"),"Sent.").then(function(j){if(j)$("uText").value="";$("uGo").disabled=false})});
+$("dateForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("dEp").value,p_label:$("dLabel").value,p_due:$("dDue").value},$("dMsg"),"Added as a draft.")});
+$("aForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("aEp").value,p_label:$("aLabel").value,p_due:$("aDue").value},$("aMsg"),"Added as assumed.")});
+$("pubBtn").addEventListener("click",function(){call("lof_publish_dates",{},$("pubMsg"),"Published. Everyone can see these dates now.")});
+$("epForm").addEventListener("submit",function(ev){ev.preventDefault();var isNew=!$("mEp").value;
+  call("lof_save_episode",{p_id:$("mEp").value||null,p_ep:$("mNum").value,p_title:$("mTitle").value,p_writer:$("mWriter").value||null,p_paired:$("mPaired").value||null,p_step:$("mStep").value,p_status:$("mStatus").value,p_sort:parseInt($("mSort").value,10)||0},$("mMsg"))
+   .then(function(j){if(j&&isNew){$("mEp").value="";syncEpForm()}})});
+$("mDel").addEventListener("click",function(){if(!$("mEp").value)return;
+  if(!delArmed){delArmed=true;$("mDel").textContent="Tap again to delete for good";$("mMsg").textContent="This removes the episode, its dates and its updates. It cannot be undone.";return}
+  var id=$("mEp").value;$("mEp").value="";call("lof_delete_episode",{p_id:id},$("mMsg"),"Deleted.").then(syncEpForm)});
+$("logForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_add_log",{p_episode:$("gEp").value||null,p_what:$("gWhat").value,p_note:$("gNote").value.trim()},$("gMsg"),"Added.").then(function(j){if(j)$("gNote").value=""})});
+$("addForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_person",{p_id:null,p_name:$("nName").value,p_role:$("nRole").value,p_active:true},$("nMsg"),"Added. Now give them a PIN.").then(function(j){if(j)$("nName").value=""})});
+
+STEPS.forEach(function(s){opt($("mStep"),s,s)});LABELS.forEach(function(s){opt($("dLabel"),s,s);opt($("aLabel"),s,s)});
+function start(){if(!token){signedOut();return}refresh().then(function(){if(S&&!timer)timer=setInterval(function(){if(!document.hidden&&token)refresh()},30000)})}
+start();
+})();
+</script>
+</body>
+</html>
