@@ -83,8 +83,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <nav aria-label="Sections" id="nav" hidden>
 <button type="button" data-tab="calendar" aria-pressed="true">Calendar</button>
 <button type="button" data-tab="episodes" aria-pressed="false">Episodes</button>
-<button type="button" data-tab="send" aria-pressed="false">Send an update</button>
-<button type="button" data-tab="cal" aria-pressed="false" id="calTab" hidden>Master calendar</button>
+<button type="button" data-tab="send" aria-pressed="false" id="sendTab">Send an update</button>
 <button type="button" data-tab="manage" aria-pressed="false" id="manTab" hidden>Manage</button>
 <button type="button" data-tab="how" aria-pressed="false">How it works</button>
 </nav>
@@ -124,8 +123,8 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 
 <section id="episodes">
 <div id="epList"></div>
-<h2 style="margin-top:26px">Latest updates</h2>
-<div class="card" id="updList"></div>
+<div id="updWrap"><h2 style="margin-top:26px">Latest updates</h2>
+<div class="card" id="updList"></div></div>
 </section>
 
 <section id="send">
@@ -142,23 +141,6 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <p class="note">Everyone on the staff can read updates.</p></div>
 </section>
 
-<section id="cal">
-<div class="card"><h2>Master calendar</h2>
-<p class="note" style="margin-top:0">This is your own working calendar. A date you add here is private. Only you can see it. Tap Share on a date to show it to the seniors and to that episode's writer. Dates from the shared Google Calendar are marked Google and are changed in Google.</p>
-<div id="calList"></div>
-<div class="msg" id="pubMsg" role="status"></div>
-</div>
-<div class="card"><h2>Add a private date</h2>
-<form id="dateForm">
-<label for="dEp">Episode</label><select id="dEp"></select>
-<div class="grid2">
-<div><label for="dLabel">What is due</label><select id="dLabel"></select></div>
-<div><label for="dDue">Date</label><input id="dDue" type="date" required></div>
-</div>
-<button class="go" type="submit">Add private date</button>
-<div class="msg" id="dMsg" role="status"></div>
-</form></div>
-</section>
 
 <section id="manage">
 <div class="card"><h2>Episodes</h2>
@@ -192,7 +174,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <div class="card" id="feedCard" hidden><h2>Google Calendar link</h2>
 <p class="note" style="margin-top:0" id="feedState"></p>
 <ol class="steps">
-<li>In Google Calendar on a computer, make a calendar for the show. Share it with the showrunner, his assistant, Graham and Jordon, with permission to make changes.</li>
+<li>In Google Calendar on a computer, make a calendar for the show. Share it with the showrunner, his assistant, Graham and Jordon, with permission to make changes. Put only show dates and deadlines on it.</li>
 <li>Open that calendar's settings. Scroll to "Secret address in iCal format." Copy it.</li>
 <li>Paste it here and tap Save. Treat that address like a password.</li>
 <li>Name events with the episode number first, like "201 Outline." The app files it under episode 201. Anything else shows only to seniors and the showrunner.</li>
@@ -221,7 +203,7 @@ details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;f
 <h3>Add a person</h3>
 <form id="addForm"><div class="grid2">
 <div><label for="nName">Name</label><input id="nName" type="text" maxlength="60" required></div>
-<div><label for="nRole">Access</label><select id="nRole"><option value="writer">Writer</option><option value="senior">Senior</option><option value="showrunner">Showrunner</option></select></div>
+<div><label for="nRole">Access</label><select id="nRole"><option value="writer">Writer</option><option value="senior">Senior</option><option value="showrunner">Showrunner</option><option value="assistant">Assistant</option></select></div>
 </div><button class="go" type="submit">Add</button><div class="msg" id="nMsg" role="status"></div></form>
 </div>
 </section>
@@ -259,7 +241,7 @@ var API="https://itcqjwzevnoxziayyslp.supabase.co/rest/v1/rpc/";
 var KEY="sb_publishable_M1snKzr-y6P_NQ_-UmClbg_3LogBUM5";
 var STEPS=["Break","Outline","Outline notes","First draft","Senior notes","Writer rewrite","Senior rewrite","With showrunner","Outside notes","Notes pass","Done"];
 var LABELS=["Break ends","Outline","Outline notes","Revised outline","Day 4 status","First draft","With showrunner","Reaction document","Senior feedback","Notes pass"];
-var ROLE={senior:"Senior",writer:"Writer",showrunner:"Showrunner"};
+var ROLE={senior:"Senior",writer:"Writer",showrunner:"Showrunner",assistant:"Assistant"};
 var $=function(id){return document.getElementById(id)};
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 function opt(sel,value,text){var o=el("option",null,text);o.value=value;sel.appendChild(o);return o}
@@ -287,6 +269,7 @@ function fillSelect(id,items,first){var s=$(id),v=s.value;s.textContent="";if(fi
 
 function loadNames(){return rpc("lof_names").then(function(j){setupMode=!!j.setup;var s=$("lName");s.textContent="";
   j.people.forEach(function(p){if(setupMode&&!p.senior)return;var o=opt(s,p.id,p.name+(!setupMode&&!p.ready?"  (no PIN yet)":""));if(!setupMode&&!p.ready)o.disabled=true});
+  for(var i=0;i<s.options.length;i++){if(!s.options[i].disabled){s.selectedIndex=i;break}}
   $("loginTitle").textContent=setupMode?"First time setup":"Sign in";
   $("loginNote").textContent=setupMode?"Nobody has a PIN yet. Pick your name and choose your own PIN, 6 digits or more. After that you give everyone else a PIN under Manage.":"Pick your name and type your PIN.";
   $("lPin2Box").hidden=!setupMode;$("lGo").textContent=setupMode?"Set my PIN":"Sign in"},
@@ -315,10 +298,8 @@ function refresh(){return rpc("lof_state",{p_token:token}).then(function(j){S=j;
 function datesList(e,editable,share){var ol=el("ol","dates");
   if(!e.dates.length){var li0=el("li");li0.appendChild(el("span","meta",S.me.role==="writer"&&!e.mine?"Dates show only on episodes you are writing.":"No dates yet."));ol.appendChild(li0)}
   e.dates.forEach(function(d){var li=el("li",d.label===e.step?"now":null),l=el("span",null,d.label);
-    if(!d.published)l.appendChild(el("span","pill","Private"));if(d.assumed)l.appendChild(el("span","pill","Assumed"));if(d.source==="gcal"&&S.me.role!=="writer")l.appendChild(el("span","pill","Google"));
+    if(d.assumed)l.appendChild(el("span","pill","Assumed"));if(d.source==="gcal"&&S.me.role!=="writer")l.appendChild(el("span","pill","Google"));
     li.appendChild(l);var r=el("span");r.appendChild(el("span","d",fmt(d.due)));
-    if(share&&d.source==="app"){var sb=el("button","x",d.published?"Unshare":"Share");sb.type="button";sb.setAttribute("aria-label",(d.published?"Unshare ":"Share ")+d.label+" "+fmt(d.due));
-      sb.addEventListener("click",function(){call("lof_share_date",{p_id:d.id,p_shared:!d.published},$("pubMsg"),d.published?"Now private.":"Shared.")});r.appendChild(sb)}
     if(editable(d)&&d.source==="app"){var b=el("button","x","Remove");b.type="button";b.setAttribute("aria-label","Remove "+d.label+" "+fmt(d.due));
       b.addEventListener("click",function(){call("lof_delete_date",{p_id:d.id},null)});r.appendChild(b)}
     li.appendChild(r);ol.appendChild(li)});return ol}
@@ -336,17 +317,13 @@ function renderEpisodes(){var box=$("epList");box.textContent="";
     d.appendChild(el("div","meta",(x.kind==="reaction"?"Reaction document":"Day 4 status")+"   |   "+(e?e.ep:"Episode")+"   |   "+person(x.by_id)+"   |   "+when(x.at)));
     d.appendChild(el("p",null,x.body));u.appendChild(d)})}
 
-function renderCal(){var box=$("calList");box.textContent="";
-  box.appendChild(el("h3",null,"General"));box.appendChild(datesList({dates:S.general,step:null,mine:true},function(){return true},true));
-  S.episodes.forEach(function(e){box.appendChild(el("h3",null,e.ep+"  "+(e.title||"")));box.appendChild(datesList(e,function(){return true},true))})}
-
 function dayNum(iso){var p=String(iso).split("-");return Date.UTC(+p[0],+p[1]-1,+p[2])/86400000}
 function todayNum(){var n=new Date();return Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())/86400000}
 function away(n){return n===0?"Today":n===1?"Tomorrow":n>1?"In "+n+" days":n===-1?"Yesterday":(-n)+" days ago"}
 function agRow(it,t){var n=dayNum(it.due)-t,d=new Date(it.due+"T12:00:00");
   var r=el("div","ag"+(n===0?" today":"")+(n<0?" past":"")+(it.mine?" mine":""));
   var day=el("div","day");day.appendChild(el("b",null,String(d.getDate())));day.appendChild(el("span",null,d.toLocaleDateString(undefined,{weekday:"short"})));
-  var w=el("div","what"),b=el("b",null,it.label);if(!it.published)b.appendChild(el("span","pill","Private"));if(it.assumed)b.appendChild(el("span","pill","Assumed"));
+  var w=el("div","what"),b=el("b",null,it.label);if(it.assumed)b.appendChild(el("span","pill","Assumed"));
   w.appendChild(b);w.appendChild(el("div","meta",it.where+(it.writer?"   |   "+it.writer:"")));
   r.appendChild(day);r.appendChild(w);r.appendChild(el("div","away",away(n)));return r}
 function renderAgenda(){var items=[],t=todayNum();
@@ -355,7 +332,7 @@ function renderAgenda(){var items=[],t=todayNum();
   items.sort(function(a,b){return a.due<b.due?-1:a.due>b.due?1:0});
   var up=items.filter(function(i){return dayNum(i.due)>=t}),past=items.filter(function(i){return dayNum(i.due)<t}).reverse();
   var f=S.feed||{},line=f.linked?(f.synced?"Linked to Google Calendar. Updated "+when(f.synced)+".":"Linked to Google Calendar. Waiting for the first update."):"Not linked to Google Calendar yet.";
-  if(f.error)line+="  "+f.error;$("feedLine").textContent=line;$("syncBtn").hidden=!f.linked;
+  if(f.error)line+="  "+f.error;$("feedLine").textContent=line;$("syncBtn").hidden=!f.linked||S.me.role==="writer";
   var nb=$("nextBox");nb.textContent="";var mineUp=up.filter(function(i){return i.mine}),nx=(S.me.role==="writer"||mineUp.length)?mineUp[0]:up[0];
   if(nx){var c=el("div","next");c.appendChild(el("div","k",nx.mine?"YOUR NEXT DUE DATE":"NEXT DUE DATE"));c.appendChild(el("div","big",nx.label+", "+fmt(nx.due)));
     c.appendChild(el("div","sub",nx.where+"   |   "+away(dayNum(nx.due)-t)));nb.appendChild(c)}
@@ -369,10 +346,10 @@ function renderManage(){var m=S.me.role,eps=S.episodes.map(function(e){return [e
   var ppl=S.people.filter(function(p){return p.active}).map(function(p){return [p.id,p.name]});
   var srs=S.people.filter(function(p){return p.active&&p.role==="senior"}).map(function(p){return [p.id,p.name]});
   fillSelect("mEp",eps,["","New episode"]);fillSelect("mWriter",ppl,["","Not set"]);fillSelect("mPaired",srs,["","None"]);
-  ["uEp","dEp","aEp","gEp"].forEach(function(id){fillSelect(id,eps,id==="dEp"?["","No episode (general)"]:null)});
-  $("assumeCard").hidden=m!=="senior";$("feedCard").hidden=m!=="senior";$("logCard").hidden=m==="writer";
+  ["uEp","aEp","gEp"].forEach(function(id){fillSelect(id,eps)});
+  $("assumeCard").hidden=m!=="senior";$("feedCard").hidden=m!=="senior";$("logCard").hidden=m!=="senior"&&m!=="showrunner";
   $("feedState").textContent=(S.feed&&S.feed.linked)?"A Google Calendar is linked. The address is hidden. Paste a new one to replace it.":"No Google Calendar is linked yet.";$("fOff").hidden=!(S.feed&&S.feed.linked);$("peopleCard").hidden=m!=="senior";
-  if(m==="writer")return;
+  if(m!=="senior"&&m!=="showrunner")return;
   var lg=$("logList");lg.textContent="";if(!S.log.length)lg.appendChild(el("div","meta","Nothing logged."));
   S.log.forEach(function(x){var d=el("div","upd"),e=epById(x.episode_id);
     d.appendChild(el("div","meta",x.what+"   |   "+(e?e.ep:"Episode")+"   |   "+person(x.by_id)+"   |   "+when(x.at)));if(x.note)d.appendChild(el("p",null,x.note));lg.appendChild(d)});
@@ -396,14 +373,13 @@ function syncEpForm(){var e=epById($("mEp").value);delArmed=false;$("mDel").text
 $("mEp").addEventListener("change",syncEpForm);
 
 function render(){$("who").textContent=S.me.name+"   |   "+ROLE[S.me.role];$("nav").hidden=false;$("pinBtn").hidden=false;$("outBtn").hidden=false;
-  $("calTab").hidden=S.me.role!=="showrunner";$("manTab").hidden=S.me.role==="writer";
-  renderAgenda();renderEpisodes();renderManage();if(S.me.role==="showrunner")renderCal();
+  $("manTab").hidden=S.me.role!=="senior"&&S.me.role!=="showrunner";$("sendTab").hidden=S.me.role==="assistant";$("updWrap").hidden=S.me.role==="assistant";
+  renderAgenda();renderEpisodes();renderManage();
   var act=document.activeElement;if(!(act&&$("epForm").contains(act)))syncEpForm();
   if(document.querySelector("section.on").id==="login")show("calendar")}
 
 $("updForm").addEventListener("submit",function(ev){ev.preventDefault();var t=$("uText").value.trim();if(!t||!$("uEp").value){$("uMsg").textContent="Pick an episode and write your update.";return}
   $("uGo").disabled=true;call("lof_send_update",{p_episode:$("uEp").value,p_kind:$("uKind").value,p_body:t},$("uMsg"),"Sent.").then(function(j){if(j)$("uText").value="";$("uGo").disabled=false})});
-$("dateForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_date",{p_id:null,p_episode:$("dEp").value||null,p_label:$("dLabel").value,p_due:$("dDue").value},$("dMsg"),"Added. Only you can see it until you share it.")});
 function sync(force,msgEl){if(msgEl)msgEl.textContent="Checking Google Calendar.";return rpc("lof_sync",{p_token:token,p_force:!!force}).then(function(j){if(msgEl)msgEl.textContent=j&&j.ok?"":"Google Calendar could not be read just now.";return refresh()},function(){if(msgEl)msgEl.textContent="";return refresh()})}
 $("syncBtn").addEventListener("click",function(){$("syncBtn").disabled=true;sync(true,null).then(function(){$("syncBtn").disabled=false})});
 $("feedForm").addEventListener("submit",function(ev){ev.preventDefault();var u=$("fUrl").value.trim(),m=$("fMsg");if(!u){m.textContent="Paste the secret address first.";return}
@@ -421,7 +397,7 @@ $("mDel").addEventListener("click",function(){if(!$("mEp").value)return;
 $("logForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_add_log",{p_episode:$("gEp").value||null,p_what:$("gWhat").value,p_note:$("gNote").value.trim()},$("gMsg"),"Added.").then(function(j){if(j)$("gNote").value=""})});
 $("addForm").addEventListener("submit",function(ev){ev.preventDefault();call("lof_save_person",{p_id:null,p_name:$("nName").value,p_role:$("nRole").value,p_active:true},$("nMsg"),"Added. Now give them a PIN.").then(function(j){if(j)$("nName").value=""})});
 
-STEPS.forEach(function(s){opt($("mStep"),s,s)});LABELS.forEach(function(s){opt($("dLabel"),s,s);opt($("aLabel"),s,s)});
+STEPS.forEach(function(s){opt($("mStep"),s,s)});LABELS.forEach(function(s){opt($("aLabel"),s,s)});
 function start(){if(!token){signedOut();return}refresh().then(function(){if(!S)return;sync(false,null);if(!timer)timer=setInterval(function(){if(!document.hidden&&token)refresh()},30000)})}
 start();
 })();
